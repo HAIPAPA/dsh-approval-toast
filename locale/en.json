@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Approval toasts",
+    "description": "Handles approval requests from a Windows notification with Allow once and Deny buttons while the window is in the background, and posts completion notices when a background job settles or an agent turn writes its final answer."
+  }
+}
