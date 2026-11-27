@@ -12,5 +12,6 @@
         turns: unfocused
         flash: true
         subagents: false
+        progress: true
         timeoutMinutes: 10
         locale: auto

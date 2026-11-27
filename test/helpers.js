@@ -97,6 +97,7 @@ export function recordHooks({ logPath, foreground = false, show = async () => tr
     // Tests must never touch the real taskbar; suites that exercise the flash
     // policy pass their own fake facade instead.
     attention: null,
+    taskbar: null,
     startWatcher: false,
     onListening: (port) => {
       listening.push(port)

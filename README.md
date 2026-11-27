@@ -90,6 +90,30 @@ Windows must have «Show flashing on taskbar apps» enabled (Settings →
 Personalization → Taskbar → Taskbar behaviors); with it disabled the toast is
 still delivered but the taskbar stays calm.
 
+### Plan progress on the taskbar
+
+When a conversation writes a plan list with `todo_write`, the taskbar button
+shows that plan's progress as the standard green Windows progress bar — visible
+while the app is in the background. The bar hides again as soon as the window is
+focused, when the switch is off, or when nothing is left to do.
+
+- **Several conversations add up.** Every session holding a plan contributes its
+  own counts, so two plans at 2/5 and 4/7 read as 6/12 overall.
+- **Behind the scenes.** The list is the `todos` session projection owned by
+  `@deepseek-ai/dsh-tool-todo`: `todo/write` replaces it and the next
+  `turn/start` clears it. Live changes arrive on `session/event`; sessions that
+  already had a plan when the plugin loaded are seeded from
+  `sessionProjections.snapshot()`.
+- **Only unfinished work is drawn.** A fully completed plan hides the bar
+  instead of leaving a full green bar behind forever.
+- **Implementation.** `lib/plans.js` aggregates the counts and `lib/taskbar.js`
+  drives `ITaskbarList3.SetProgressValue/SetProgressState`. This build answers
+  `E_NOINTERFACE` for `IID_ITaskbarList3`, so the interface is requested as
+  `ITaskbarList4` (a strict superset) and the progress slots are called through
+  the COM vtable. If koffi or COM is unavailable, the bar is skipped and
+  notifications are unaffected.
+- `progress: false` turns it off; it is on by default.
+
 ## Configuration
 
 The Host passes the loader row's `config` object to `apply(ctx, config)`. Every
@@ -103,6 +127,7 @@ of failing activation.
 | `turns` | `always` / `unfocused` / `off` | `unfocused` | Turn-end notices: always, only while the window is unfocused, or never. |
 | `flash` | `true` / `false` | `true` | Flash the taskbar button while a notification is waiting for you. |
 | `subagents` | `true` / `false` | `false` | Post a completion notice when a delegated subagent finishes a turn. |
+| `progress` | `true` / `false` | `true` | Draw summed plan progress on the taskbar button while the window is in the background. |
 | `timeoutMinutes` | number > 0 | `10` | Hand an unanswered approval toast back to the in-app card after this long. |
 | `locale` | `auto` / `zh` / `en` | `auto` | Toast copy language. |
 
@@ -116,12 +141,13 @@ of failing activation.
         turns: unfocused
         flash: true
         subagents: false
+        progress: true
         timeoutMinutes: 10
         locale: auto
 ```
 
-The five notification switches (`approval`, `jobs`, `turns`, `flash`,
-`subagents`) are also editable in the Web GUI, in either of two places:
+The six switches (`approval`, `jobs`, `turns`, `flash`, `subagents`,
+`progress`) are also editable in the Web GUI, in either of two places:
 
 - **Settings → 审批通知** — a dedicated settings section; or
 - **Plugins → dsh-approval-toast** — the switches render inline on the bundle's

@@ -34,6 +34,7 @@ test('config: valid values pass through', () => {
     turns: 'always',
     flash: false,
     subagents: false,
+    progress: true,
     timeoutMinutes: 3,
     locale: 'zh',
   })

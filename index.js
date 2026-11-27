@@ -13,8 +13,11 @@
  * - Finished subagent turns (`session/event`, `header.origin === 'subagent'`):
  *   an opt-in, off-by-default completion toast, aggregated per parent
  *   conversation so a fan-out of children does not flood notifications.
+ * - Plan progress (`session/event`, `todo_write`): while the window is in the
+ *   background, the summed plan progress of every session is drawn on the
+ *   taskbar button (`lib/plans.js` + `lib/taskbar.js`).
  *
- * The five notification switches (approval, jobs, turns, flash, subagents) are
+ * The six switches (approval, jobs, turns, flash, subagents, progress) are
  * `.volatile()` fields of the row schema, edited from the plugin's
  * configuration page on the Web Plugins page and re-read on every decision.
  *
@@ -38,8 +41,10 @@ import { createJobNotifier } from './lib/jobs.js'
 import { createLoopbackServer } from './lib/loopback.js'
 import { createLogger } from './lib/log.js'
 import { defaultLogPath } from './lib/paths.js'
+import { createPlanProgress } from './lib/plans.js'
 import { registerScheme } from './lib/scheme.js'
 import { getStrings, resolveLocale } from './lib/strings.js'
+import { createTaskbarProgress } from './lib/taskbar.js'
 import { createToaster } from './lib/toast.js'
 import { createTurnNotifier } from './lib/turns.js'
 
@@ -169,6 +174,18 @@ function runBridge(ctx, config, settings, hooks, log) {
       : createAttention({ log, processName: PROCESS_NAME, enabled: true }))
 
   /**
+   * Plan progress on the taskbar button. Cosmetic like the flash: a missing
+   * koffi/COM path disables it without touching any notification.
+   */
+  const taskbar = hooks.taskbar === null
+    ? { show: () => false, hide: () => false, dispose: () => {}, available: false }
+    : (hooks.taskbar !== undefined && typeof hooks.taskbar === 'object'
+      ? hooks.taskbar
+      : createTaskbarProgress({ log, processName: PROCESS_NAME }))
+
+  const plans = createPlanProgress({ ctx, state, settings, log, taskbar })
+
+  /**
    * Every toast that actually reaches the screen also pulses the taskbar. The
    * window being focused is not a reason to stay silent: a full-screen browser,
    * a game or a second monitor can hide the toast, and the taskbar button is the
@@ -220,6 +237,7 @@ function runBridge(ctx, config, settings, hooks, log) {
     const previous = state.focused
     state.focused = focused === true
     state.focusAt = now()
+    if (previous !== state.focused) plans.refresh()
     if (state.focused && previous !== true) {
       log.debug('window is in the foreground')
       attention.stop('focus')
@@ -270,7 +288,12 @@ function runBridge(ctx, config, settings, hooks, log) {
     }
     state.protocolReady = ready
     if (!ready) log.warn('toast buttons are unavailable: URL scheme registration failed')
-    log.info(`bridge started locale=${locale} approval=${settings().approval} jobs=${settings().jobs} turns=${settings().turns} subagents=${settings().subagents} flash=${settings().flash}`)
+    log.info(`bridge started locale=${locale} approval=${settings().approval} jobs=${settings().jobs} turns=${settings().turns} subagents=${settings().subagents} flash=${settings().flash} progress=${settings().progress}`)
+    try {
+      plans.seed()
+    } catch (error) {
+      log.debug('plan progress seed skipped', error)
+    }
   }
 
   const stop = () => {
@@ -279,11 +302,17 @@ function runBridge(ctx, config, settings, hooks, log) {
     approval.settleAll('focus')
     state.pending.clear()
     turns.dispose()
+    plans.dispose()
     focus.stop()
     server.close()
     state.recent.length = 0
     try {
       attention.dispose()
+    } catch {
+      // ignore
+    }
+    try {
+      taskbar.dispose()
     } catch {
       // ignore
     }
@@ -295,6 +324,9 @@ function runBridge(ctx, config, settings, hooks, log) {
     if (typeof ctx.on === 'function') {
       ctx.on('approval/request', approval.handle, { prepend: true })
       ctx.on('session/event', turns.handleSessionEvent)
+      ctx.on('session/event', plans.handleSessionEvent)
+      ctx.on('session/created', plans.handleSessionCreated)
+      ctx.on('session/disposed', plans.handleSessionDisposed)
       registered = true
     } else {
       log.warn('event API is unavailable; approval notifications are disabled')

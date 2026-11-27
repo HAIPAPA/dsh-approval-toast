@@ -1,7 +1,7 @@
 /**
  * Approval toast — browser half.
  *
- * Exposes the five live notification switches in two proven surfaces:
+ * Exposes the six live switches in two proven surfaces:
  * - **Settings → 审批通知**: a dedicated settings section.
  * - **Plugins → dsh-approval-toast**: the bundle's own configuration page.
  *
@@ -25,7 +25,7 @@ window.__ModuleLoader__.load({
     const en = {
       title: 'Approval notifications',
       intro: 'Choose which DeepSeek Harness events raise a Windows notification.',
-      summary: 'Notifications for approvals, background jobs, turns and subagents.',
+      summary: 'Notifications for approvals, background jobs, turns and subagents, plus plan progress on the taskbar.',
       approval: 'Approval requests',
       approvalHint: 'While the window is in the background, answer an approval from the toast with Allow once or Deny.',
       jobs: 'Background job completion',
@@ -36,6 +36,8 @@ window.__ModuleLoader__.load({
       flashHint: 'Pulse the taskbar button while a notification is waiting in the background.',
       subagents: 'Subagent completion',
       subagentsHint: 'Also notify when delegated subagents finish, aggregated per conversation. Off by default.',
+      progress: 'Plan progress on the taskbar',
+      progressHint: 'While the window is in the background, draw plan progress on the taskbar button. Every conversation with a plan list is added together.',
       unavailable: 'Configuration is unavailable right now.',
       loading: 'Loading configuration…',
     }
@@ -43,7 +45,7 @@ window.__ModuleLoader__.load({
     const zh = {
       title: '审批通知',
       intro: '选择哪些 DeepSeek Harness 事件需要弹出 Windows 通知。',
-      summary: '审批、后台任务、回合与子智能体的通知。',
+      summary: '审批、后台任务、回合与子智能体的通知，以及任务栏计划进度。',
       approval: '审批请求',
       approvalHint: '窗口在后台时，可直接在通知上用「允许一次 / 拒绝」回应审批请求。',
       jobs: '后台任务完成',
@@ -54,6 +56,8 @@ window.__ModuleLoader__.load({
       flashHint: '有通知在后台等待时闪烁任务栏按钮。',
       subagents: '子智能体完成',
       subagentsHint: '子智能体完成任务时也发送通知（按会话聚合，默认关闭）。',
+      progress: '任务栏计划进度',
+      progressHint: '窗口在后台时，在任务栏按钮上显示计划进度；多个会话的计划会累加。',
       unavailable: '当前无法读取配置。',
       loading: '正在加载配置…',
     }
@@ -127,6 +131,7 @@ window.__ModuleLoader__.load({
             { key: 'turns', label: tt('turns'), hint: tt('turnsHint'), checked: value.turns !== 'off', change: (next) => { set('turns', next ? 'unfocused' : 'off') } },
             { key: 'flash', label: tt('flash'), hint: tt('flashHint'), checked: value.flash !== false, change: (next) => { set('flash', next) } },
             { key: 'subagents', label: tt('subagents'), hint: tt('subagentsHint'), checked: value.subagents === true, change: (next) => { set('subagents', next) } },
+            { key: 'progress', label: tt('progress'), hint: tt('progressHint'), checked: value.progress !== false, change: (next) => { set('progress', next) } },
           ]
           return h('div', { className: 'at-page' },
             header,
