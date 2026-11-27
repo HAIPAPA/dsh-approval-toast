@@ -237,7 +237,10 @@ function runBridge(ctx, config, settings, hooks, log) {
     const previous = state.focused
     state.focused = focused === true
     state.focusAt = now()
-    if (previous !== state.focused) plans.refresh()
+    if (previous !== state.focused) {
+      log.debug(`window focus=${state.focused}`)
+      plans.refresh()
+    }
     if (state.focused && previous !== true) {
       log.debug('window is in the foreground')
       attention.stop('focus')
