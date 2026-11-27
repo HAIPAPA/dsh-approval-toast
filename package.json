@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Windows toast notifications with Allow once / Deny buttons for DeepSeek Harness approval requests",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/HAIPAPA/dsh-approval-toast.git"
