@@ -1,9 +1,9 @@
 # Approval toasts
 
 Windows notification bridge for DeepSeek Harness: actionable approval prompts,
-background-job completion notices, and finished-turn notices — all delivered
-through the Windows toast platform, with the taskbar button flashing while a
-notification is waiting for you.
+question prompts, background-job completion notices, and finished-turn notices
+— all delivered through the Windows toast platform, with the taskbar button
+flashing while a notification is waiting for you.
 
 ## Features
 
@@ -26,6 +26,25 @@ a request can never be lost.
 
 When the window is already focused, the plugin stays out of the way and the
 ordinary in-app card answers the request.
+
+### Questions from DSH
+
+When the model asks you something with `ask_user_question` while the window is
+**not** in the foreground, the plugin posts an informational toast («需要你回答»
+/ «Question for you»). The title names the asking session when the Host exposes
+its title, and the body carries the first question, its option labels and how
+many further questions share the batch.
+
+The plugin is only an observer here: it never claims the question. The ordinary
+in-app question card remains the answer path, and the request is handed to the
+next answerer immediately, so the notification adds no delay. The toast is
+removed as soon as the question is answered, times out or is aborted, and
+switching to the window clears it from Action Center. The switch is `questions`
+(on by default); with the window focused, nothing is posted.
+
+The same path covers the plan-review and approval presentations that travel on
+the `user-questions/request` waterfall. Separate `approval/request` prompts
+(permission approvals) keep their own actionable toast above.
 
 ### Background jobs
 
@@ -74,6 +93,8 @@ involved, so the effect stops cleanly the moment it is no longer relevant.
 
 - **Approvals** keep flashing until the request is answered (toast button, in-app
   card or the `timeoutMinutes` deadline) or the window returns to the foreground.
+- **Questions** pulse until the window is focused or a bounded 60-second window
+  elapses; the answer path itself stays in the app.
 - **Job and turn completions** flash a bounded burst of six pulses, and stop
   after eight seconds even if the window is never activated.
 - The flash follows the toast: if a toast is posted, the taskbar pulses — even
@@ -123,6 +144,7 @@ of failing activation.
 | Field | Values | Default | Meaning |
 |---|---|---|---|
 | `approval` | `true` / `false` | `true` | Take over approvals while the window is in the background. |
+| `questions` | `true` / `false` | `true` | Post a toast when DSH asks the user a question while the window is in the background. |
 | `jobs` | `true` / `false` | `true` | Post a toast when a background job settles unawaited. |
 | `turns` | `always` / `unfocused` / `off` | `unfocused` | Turn-end notices: always, only while the window is unfocused, or never. |
 | `flash` | `true` / `false` | `true` | Flash the taskbar button while a notification is waiting for you. |
@@ -137,6 +159,7 @@ of failing activation.
       name: 'dsh-approval-toast'
       config:
         approval: true
+        questions: true
         jobs: true
         turns: unfocused
         flash: true
@@ -146,8 +169,9 @@ of failing activation.
         locale: auto
 ```
 
-The six switches (`approval`, `jobs`, `turns`, `flash`, `subagents`,
-`progress`) are also editable in the Web GUI, in either of two places:
+The seven switches (`approval`, `questions`, `jobs`, `turns`, `flash`,
+`subagents`, `progress`) are also editable in the Web GUI, in either of two
+places:
 
 - **Settings → 审批通知** — a dedicated settings section; or
 - **Plugins → dsh-approval-toast** — the switches render inline on the bundle's

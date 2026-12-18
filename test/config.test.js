@@ -22,6 +22,7 @@ test('config: missing or garbage input yields the defaults', () => {
 test('config: valid values pass through', () => {
   const config = normalizeConfig({
     approval: false,
+    questions: false,
     jobs: false,
     turns: 'always',
     flash: false,
@@ -30,6 +31,7 @@ test('config: valid values pass through', () => {
   })
   assert.deepEqual(config, {
     approval: false,
+    questions: false,
     jobs: false,
     turns: 'always',
     flash: false,
@@ -38,6 +40,14 @@ test('config: valid values pass through', () => {
     timeoutMinutes: 3,
     locale: 'zh',
   })
+})
+
+test('config: question notifications are on by default and accept YAML spellings', () => {
+  assert.equal(normalizeConfig({}).questions, true)
+  assert.equal(normalizeConfig({ questions: 'off' }).questions, false)
+  assert.equal(normalizeConfig({ questions: 0 }).questions, false)
+  assert.equal(normalizeConfig({ questions: 'on' }).questions, true)
+  assert.equal(normalizeConfig({ questions: 'junk' }).questions, true)
 })
 
 test('config: the taskbar flash is on by default and accepts YAML spellings', () => {

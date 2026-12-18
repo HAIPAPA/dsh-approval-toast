@@ -1,6 +1,6 @@
 # Inserts the approval toast bridge into the profile's layer stack.
 # Every config field is optional; these values mirror the plugin defaults, so a
-# profile or user override only needs the fields it actually changes. The five
+# profile or user override only needs the fields it actually changes. The seven
 # notification switches are live-editable from the plugin's configuration page
 # on the Web Plugins page (Settings keeps the read-only inventory).
 - insert:
@@ -8,6 +8,7 @@
       name: 'dsh-approval-toast'
       config:
         approval: true
+        questions: true
         jobs: true
         turns: unfocused
         flash: true

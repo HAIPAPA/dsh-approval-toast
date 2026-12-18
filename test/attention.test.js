@@ -45,6 +45,14 @@ test('attention: approvals pulse until focused, completions flash a bounded burs
   attention.dispose()
 })
 
+test('attention: questions pulse until focused, like approvals', () => {
+  const native = fakeNative()
+  const attention = createAttention({ native })
+  assert.equal(attention.start({ kind: 'question', durationMs: 60_000 }), true)
+  assert.deepEqual(native.calls.flash[0], { hwnd: 4242, untilFocused: true, count: 0 })
+  attention.dispose()
+})
+
 test('attention: stop sends FLASHW_STOP once and tolerates repeats', () => {
   const native = fakeNative()
   const attention = createAttention({ native })

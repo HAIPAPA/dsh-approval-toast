@@ -13,13 +13,18 @@
  * - Finished subagent turns (`session/event`, `header.origin === 'subagent'`):
  *   an opt-in, off-by-default completion toast, aggregated per parent
  *   conversation so a fan-out of children does not flood notifications.
+ * - Questions from DSH (`user-questions/request`): while the window is in the
+ *   background, the prompt posted by `ask_user_question` (or a plan-review /
+ *   approval presentation) raises an informational toast. The request is never
+ *   claimed: the in-app card stays the authoritative answer path.
  * - Plan progress (`session/event`, `todo_write`): while the window is in the
  *   background, the summed plan progress of every session is drawn on the
  *   taskbar button (`lib/plans.js` + `lib/taskbar.js`).
  *
- * The six switches (approval, jobs, turns, flash, subagents, progress) are
- * `.volatile()` fields of the row schema, edited from the plugin's
- * configuration page on the Web Plugins page and re-read on every decision.
+ * The seven switches (approval, questions, jobs, turns, flash, subagents,
+ * progress) are `.volatile()` fields of the row schema, edited from the
+ * plugin's configuration page on the Web Plugins page and re-read on every
+ * decision.
  *
  * Every fallback path hands the approval back to the in-app card: a missing
  * service, a missing PowerShell, an unloadable koffi or a failed toast must never
@@ -42,6 +47,7 @@ import { createLoopbackServer } from './lib/loopback.js'
 import { createLogger } from './lib/log.js'
 import { defaultLogPath } from './lib/paths.js'
 import { createPlanProgress } from './lib/plans.js'
+import { createQuestionNotifier } from './lib/questions.js'
 import { registerScheme } from './lib/scheme.js'
 import { getStrings, resolveLocale } from './lib/strings.js'
 import { createTaskbarProgress } from './lib/taskbar.js'
@@ -277,6 +283,12 @@ function runBridge(ctx, config, settings, hooks, log) {
     resolveFocused: () => resolveFocused(),
   })
 
+  const questions = createQuestionNotifier({
+    ctx, state, settings, log, strings, locale,
+    showToast, dismissToast, remember, flashFor,
+    resolveFocused: () => resolveFocused(),
+  })
+
   // ---- lifecycle ------------------------------------------------------------
 
   const startBridge = () => {
@@ -291,7 +303,7 @@ function runBridge(ctx, config, settings, hooks, log) {
     }
     state.protocolReady = ready
     if (!ready) log.warn('toast buttons are unavailable: URL scheme registration failed')
-    log.info(`bridge started locale=${locale} approval=${settings().approval} jobs=${settings().jobs} turns=${settings().turns} subagents=${settings().subagents} flash=${settings().flash} progress=${settings().progress}`)
+    log.info(`bridge started locale=${locale} approval=${settings().approval} questions=${settings().questions} jobs=${settings().jobs} turns=${settings().turns} subagents=${settings().subagents} flash=${settings().flash} progress=${settings().progress}`)
     try {
       plans.seed()
     } catch (error) {
@@ -305,6 +317,7 @@ function runBridge(ctx, config, settings, hooks, log) {
     approval.settleAll('focus')
     state.pending.clear()
     turns.dispose()
+    questions.dispose()
     plans.dispose()
     focus.stop()
     server.close()
@@ -326,6 +339,7 @@ function runBridge(ctx, config, settings, hooks, log) {
   try {
     if (typeof ctx.on === 'function') {
       ctx.on('approval/request', approval.handle, { prepend: true })
+      ctx.on('user-questions/request', questions.handle, { prepend: true })
       ctx.on('session/event', turns.handleSessionEvent)
       ctx.on('session/event', plans.handleSessionEvent)
       ctx.on('session/created', plans.handleSessionCreated)
